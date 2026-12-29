@@ -351,7 +351,8 @@ def counting_init_single(input_path, special_tokens):
 
     return process_text(text, special_tokens)
 
-############encoding and decoding
+############encoding and decoding##############
+#把等于pair的相邻token合并
 def merge_tokens(tokens,pair):
     new_tokens=[]
     i=0
@@ -400,11 +401,14 @@ class Tokenizer:
         while len(tokens)>1:
             pairs=[(tokens[i],tokens[i+1]) for i in range(len(tokens)-1)]
             best_pair=min(pairs,key=lambda p:self.bpe_ranks.get(p,float('inf')))
-
-            if best_pair not in self.bpe_ranks:
+            # def get_rank(pair):
+            #     return self.bpe_ranks.get(pair, float('inf'))
+            #
+            # best_pair = min(pairs, key=get_rank)
+            if best_pair not in self.bpe_ranks:#尽管 min() 仍然会返回一个 pair，但它实际上不允许被合并，所以直接退出循环。
                 break
 
-            tokens=merge_tokens(tokens,best_pair)
+            tokens=merge_tokens(tokens,best_pair)#某些相邻token对在merges中
         return[self.token_to_id[token] for token in tokens]
 
     def encode(self,text):
@@ -424,10 +428,12 @@ class Tokenizer:
         text_bytes=b"".join(self.vocab[token_id] for token_id in ids)
         return text_bytes.decode("utf-8",errors="replace")
 
+    #给定一个字符串迭代器（比如一个python文件句柄），返回一个有延迟的(lazily)token ID生成器。这是为了不能直接加载进内存的大型文件准备的。
     def encode_iterable(self,iterable):
         for text in iterable:
             yield from self.encode(text)
 
+    #vocab,merge->Tokenizer
     @classmethod
     def from_files(cls, vocab_filepath, merges_filepath, special_tokens=None):
 
